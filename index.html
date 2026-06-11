@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bolão da Copa · Olé VM — Seleção Brasileira</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@600;700&family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --navy:#1A3A5C; --navy-d:#10263E; --navy-dd:#0B1B2D;
+  --orange:#E85D24; --orange-d:#C94A15; --gold:#F5A623; --brick:#8B2020;
+  --bg:#EEF2F7; --card:#fff; --ink:#22303E; --muted:#64748B; --line:#E2E8F0;
+  --ok:#1E7D45; --okbg:#E3F5EA; --bad:#C0392B;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Poppins',sans-serif;background:linear-gradient(180deg,#F6F8FB 0%,var(--bg) 100%);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+header{background:linear-gradient(135deg,var(--navy-dd) 0%,var(--navy-d) 60%,#173455 100%);color:#fff;position:sticky;top:0;z-index:50}
+.hwrap{max-width:1140px;margin:0 auto;padding:12px 18px 0;display:flex;flex-direction:column;gap:8px}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logoplate{background:#fff;border-radius:12px;padding:6px 10px;display:flex;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.brandtxt b{display:block;font-size:1.05rem;font-weight:800;letter-spacing:.2px}
+.brandtxt small{font-size:.62rem;letter-spacing:2px;color:#9FB4CC;font-weight:600;text-transform:uppercase}
+.flagchip{font-size:1.5rem;line-height:1}
+.cup{color:var(--gold);font-weight:700;font-size:.82rem;white-space:nowrap}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;border:none;color:#A8BBD2;font-weight:700;font-size:.86rem;padding:10px 18px;border-radius:10px 10px 0 0;display:flex;align-items:center;gap:6px}
+nav button:hover{color:#fff}
+nav button.active{background:#fff;color:var(--navy)}
+.stripe{height:5px;display:flex}
+.stripe span{flex:1}
+.stripe span:nth-child(1){background:var(--orange)}
+.stripe span:nth-child(2){background:var(--gold)}
+.stripe span:nth-child(3){background:var(--brick)}
+.stripe span:nth-child(4){background:var(--navy)}
+main{flex:1}
+.wrap{max-width:1140px;margin:0 auto;padding:26px 18px 64px}
+.card{background:var(--card);border-radius:18px;box-shadow:0 4px 18px rgba(16,38,62,.07);padding:26px}
+.sect-title{display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:800;color:var(--ink);margin:34px 0 6px}
+.sect-sub{color:var(--muted);font-size:.88rem;margin-bottom:16px}
+.hidden{display:none!important}
+footer{text-align:center;color:var(--muted);font-size:.75rem;padding:20px;line-height:1.7}
+footer b{color:var(--navy)}
+#loader{position:fixed;inset:0;background:rgba(246,248,251,.92);z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-weight:700;color:var(--navy)}
+#loader .ball{font-size:2.6rem;animation:quica 1s infinite alternate ease-in}
+@keyframes quica{from{transform:translateY(0)}to{transform:translateY(-22px)}}
+.hero{background:linear-gradient(135deg,var(--navy-dd) 0%,var(--navy) 70%,#235180 100%);color:#fff;border-radius:22px;padding:34px 36px;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(16,38,62,.25)}
+.hero::after{content:"⚽";position:absolute;font-size:230px;opacity:.06;right:-40px;bottom:-80px;transform:rotate(-12deg);pointer-events:none}
+.hero .kicker{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.kicker .flag{background:linear-gradient(135deg,var(--orange),var(--gold));border-radius:10px;padding:6px 12px;font-size:1.5rem;line-height:1}
+.kicker b{color:var(--gold);letter-spacing:3px;font-size:.8rem;text-transform:uppercase}
+.hero h1{font-size:clamp(1.5rem,4vw,2.3rem);font-weight:900;line-height:1.2;max-width:620px}
+.hero h1 span{color:var(--gold)}
+.hero p.lead{color:#BBD0E4;margin:10px 0 20px;font-size:.94rem;max-width:560px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:none;border-radius:12px;padding:13px 26px;font-weight:800;font-size:.95rem;transition:.15s;text-decoration:none}
+.btn.primary{background:linear-gradient(135deg,var(--orange),var(--orange-d));color:#fff;box-shadow:0 6px 16px rgba(232,93,36,.4)}
+.btn.primary:hover{transform:translateY(-2px)}
+.btn.navy{background:var(--navy);color:#fff}
+.btn.gold{background:var(--gold);color:var(--navy-dd)}
+.btn.small{padding:8px 16px;font-size:.8rem;border-radius:9px}
+.btn.outline{background:#fff;border:1.5px solid var(--line);color:var(--muted)}
+.btn.danger{background:#fff;border:1.5px solid var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.prizebox{margin-top:22px;border:1.5px dashed var(--gold);background:rgba(245,166,35,.08);border-radius:14px;padding:14px 18px;display:flex;gap:14px;align-items:center;max-width:560px}
+.prizebox .gift{font-size:1.7rem}
+.prizebox b{color:var(--gold)}
+.prizebox small{display:block;color:#BBD0E4;margin-top:2px}
+.cdlabel{margin-top:24px;font-size:.85rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.cdgame{font-weight:800;font-size:1rem;margin-top:6px}
+.count{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.count div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 0;width:72px;text-align:center}
+.count b{display:block;font-size:1.55rem;color:var(--gold);font-weight:900}
+.count small{font-size:.6rem;text-transform:uppercase;letter-spacing:1.5px;color:#9FB4CC;font-weight:700}
+.gamesgrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.gcard{background:#fff;border-radius:14px;border-top:5px solid var(--orange);box-shadow:0 4px 14px rgba(16,38,62,.08);padding:18px;text-align:center;position:relative}
+.gcard .tag{position:absolute;top:10px;right:14px;font-size:.68rem;color:var(--muted);font-weight:700}
+.gcard .teams{font-weight:800;font-size:1rem;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.gcard .teams .x{color:var(--orange);font-size:.8rem;font-weight:900}
+.gcard .teams .ab{font-size:1.05rem;letter-spacing:1px;color:var(--navy)}
+.gcard .meta{color:var(--muted);font-size:.8rem;margin-top:8px;line-height:1.6}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:9px;padding:4px 12px;font-size:.7rem;font-weight:800;letter-spacing:.5px;margin-top:12px}
+.chip.open{background:var(--okbg);color:var(--ok)}
+.chip.closed{background:#FBECEC;color:var(--bad)}
+.chip.done{background:var(--navy);color:#fff;font-size:.85rem}
+.how ol{margin:10px 0 14px 20px;line-height:2}
+.how p{font-size:.9rem;margin-top:8px}
+.how b.lbl{color:var(--orange)}
+.ptsrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:14px}
+.ptsrow div{border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.ptsrow b{display:block;font-size:1.5rem;color:var(--orange);font-weight:900}
+.ptsrow span{font-size:.75rem;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.field label{font-size:.78rem;font-weight:800;color:var(--ink)}
+.field label em{color:var(--bad);font-style:normal}
+.field input,.field select{border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font-size:.92rem;width:100%}
+.field input:focus,.field select:focus{outline:none;border-color:var(--navy)}
+.hint{font-size:.75rem;color:var(--muted);display:flex;gap:6px;align-items:center}
+.betcard{border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
+.betcard .bchead{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:.82rem;margin-bottom:14px}
+.betcard .bchead b{color:var(--navy)}
+.betcard .bchead .dt{color:var(--muted);font-weight:600}
+.betgrid{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.betgrid .team{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:96px}
+.betgrid .team .fl{font-size:2.1rem;line-height:1.2}
+.betgrid .team b{font-size:.85rem}
+.betgrid input{width:64px;height:56px;text-align:center;font-size:1.5rem;font-weight:900;border:2px solid var(--line);border-radius:12px;color:var(--navy)}
+.betgrid input:focus{outline:none;border-color:var(--orange)}
+.betgrid .x{color:var(--orange);font-weight:900}
+.lockmsg{text-align:center;font-size:.78rem;font-weight:700;color:var(--bad);margin-top:10px}
+.savedmsg{text-align:center;font-size:.78rem;color:var(--muted);margin-top:10px}
+.warn{font-size:.78rem;color:var(--muted);margin-top:12px;display:flex;gap:6px}
+.ptchip{font-weight:800;border-radius:8px;padding:2px 10px;font-size:.8rem;white-space:nowrap}
+.pt10{background:var(--okbg);color:var(--ok)}.pt5{background:#FFF4E2;color:#B97400}.pt3{background:#EDF2FB;color:var(--navy)}.pt0{background:#FBECEC;color:var(--bad)}
+.podwrap{background:linear-gradient(180deg,#EAF0F8,#DCE6F2);border-radius:16px;padding:30px 16px 0;position:relative;overflow:hidden}
+.podwrap .confete i{position:absolute;width:8px;height:14px;border-radius:2px;opacity:.85}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:14px}
+.pod{text-align:center;width:150px}
+.pod .name{font-weight:800;font-size:.88rem;margin-bottom:6px;color:var(--navy)}
+.pod .name small{display:block;font-weight:600;color:var(--muted);font-size:.7rem}
+.pod .blk{border-radius:14px 14px 0 0;border:3px solid var(--navy);border-bottom:none;background:var(--gold);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--navy-dd)}
+.pod .blk .medal{font-size:1.6rem}
+.pod .blk .plc{font-weight:900;font-size:1.5rem}
+.pod1 .blk{height:150px;background:linear-gradient(180deg,#FFC54D,var(--gold))}
+.pod2 .blk{height:112px;background:linear-gradient(180deg,#2C5680,var(--navy));color:#fff}
+.pod3 .blk{height:92px;background:linear-gradient(180deg,#F07B43,var(--orange));color:#fff}
+.awaiting{color:#93A6BC;font-weight:700}
+.podnote{text-align:center;font-weight:700;font-size:.85rem;color:var(--navy);margin:18px 0 4px}
+.tblwrap{overflow-x:auto;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th{background:var(--navy);color:#fff;text-align:left;padding:10px;font-weight:700;font-size:.74rem;text-transform:uppercase;letter-spacing:.5px}
+th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
+td{padding:10px;border-bottom:1px solid var(--line)}
+tr:hover td{background:#F8FAFC}
+.pos{font-weight:900;color:var(--navy);width:42px}
+.empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:.9rem}
+.gatecard{max-width:480px;margin:0 auto;text-align:center}
+.gatecard .lock{font-size:2.4rem;margin:8px 0}
+.gatecard input{border:1.5px solid var(--line);border-radius:10px;padding:12px;width:100%;max-width:300px;text-align:center;font-size:.95rem;margin:14px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button{border:1.5px solid var(--line);background:#fff;border-radius:22px;padding:8px 18px;font-weight:700;font-size:.82rem;color:var(--muted)}
+.tabs button.active{background:var(--orange);border-color:var(--orange);color:#fff}
+.formrow{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
+.formrow .field{margin-bottom:0;flex:1;min-width:140px}
+.iconbtn{background:none;border:none;font-size:1.05rem;padding:4px}
+.badge{display:inline-block;background:var(--line);color:var(--muted);font-size:.68rem;font-weight:800;padding:3px 10px;border-radius:10px;letter-spacing:.5px}
+.badge.green{background:var(--okbg);color:var(--ok)}
+.modal{position:fixed;inset:0;background:rgba(11,27,45,.7);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.modal .card{max-width:440px;width:100%}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--navy-dd);color:#fff;padding:13px 24px;border-radius:12px;font-size:.88rem;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:200;opacity:0;transition:.3s;pointer-events:none}
+.toast.show{opacity:1}
+@media(max-width:640px){
+  .hero{padding:24px 20px}
+  nav button{padding:9px 12px;font-size:.78rem}
+  .pod{width:96px}
+  .card{padding:18px}
+}
+</style>
+</head>
+<body>
+
+<div id="loader"><span class="ball">⚽</span>Carregando o bolão…</div>
+
+<header>
+  <div class="hwrap">
+    <div class="hrow">
+      <div class="brand">
+        <div class="logoplate">
+          <svg width="172" height="38" viewBox="0 0 420 92" xmlns="http://www.w3.org/2000/svg" aria-label="Olé Casas e Viana e Moura Construções">
+            <text x="0" y="38" font-family="Quicksand,sans-serif" font-weight="700" font-size="34" fill="#1A3A5C">ole&#769;</text>
+            <path d="M62 30 L80 16 L98 30 L98 24 L80 10 L62 24 Z" fill="#E85D24"/>
+            <text x="0" y="76" font-family="Quicksand,sans-serif" font-weight="700" font-size="34" fill="#1A3A5C">casas</text>
+            <rect x="122" y="12" width="3.5" height="68" rx="1.75" fill="#E85D24"/>
+            <g>
+              <path d="M148 80 L160 70 L160 58 L148 68 Z" fill="#8B2020"/><path d="M148 64 L160 54 L160 42 L148 52 Z" fill="#F5A623"/>
+              <path d="M148 48 L160 38 L160 26 L148 36 Z" fill="#8B2020"/><rect x="152" y="14" width="4" height="10" rx="2" fill="#8B2020"/>
+              <path d="M176 80 L164 70 L164 58 L176 68 Z" fill="#F5A623"/><path d="M176 64 L164 54 L164 42 L176 52 Z" fill="#8B2020"/>
+              <path d="M176 48 L164 38 L164 26 L176 36 Z" fill="#F5A623"/><path d="M176 32 L164 22 L164 12 L176 22 Z" fill="#8B2020"/><rect x="168" y="2" width="4" height="8" rx="2" fill="#8B2020"/>
+            </g>
+            <text x="192" y="42" font-family="Poppins,sans-serif" font-weight="800" font-size="30" fill="#8B2020">viana e moura</text>
+            <text x="192" y="72" font-family="Poppins,sans-serif" font-weight="700" font-size="21" letter-spacing="3" fill="#F5A623">construc&#807;o&#771;es</text>
+          </svg>
+        </div>
+        <div class="brandtxt">
+          <b>Bolão da Copa</b>
+          <small>Olé VM · Seleção Brasileira</small>
+        </div>
+        <span class="flagchip">🇧🇷</span>
+      </div>
+      <span class="cup">⚽ Copa do Mundo 2026</span>
+    </div>
+    <nav>
+      <button id="nav-home" class="active" onclick="go('home')">🏠 Início</button>
+      <button id="nav-bets" onclick="go('bets')">📝 Participar</button>
+      <button id="nav-rank" onclick="go('rank')">🏆 Ranking</button>
+      <button id="nav-admin" onclick="go('admin')">🔒 Administração</button>
+    </nav>
+  </div>
+  <div class="stripe"><span></span><span></span><span></span><span></span></div>
+</header>
+
+<main>
+<div id="view-home" class="wrap">
+  <div class="hero">
+    <div class="kicker"><span class="flag">🇧🇷</span><b>Vamos, Brasil!</b></div>
+    <h1>Mostre que você entende de <span>futebol!</span></h1>
+    <p class="lead">Dê seus palpites para os jogos do Brasil na Copa. Acertou o placar exato, levou a pontuação máxima. Quem somar mais pontos leva o pódio — e o prêmio!</p>
+    <button class="btn primary" onclick="go('bets')">⚽ Fazer meus palpites</button>
+    <div class="prizebox"><span class="gift">🎁</span><div>Premiação: <b id="prizetxt"></b><small>O prêmio será revelado na hora 🤫</small></div></div>
+    <div id="cdblock">
+      <div class="cdlabel">⏱️ Contagem regressiva para o próximo jogo</div>
+      <div class="count" id="cd"></div>
+    </div>
+  </div>
+
+  <div class="sect-title">📅 Os jogos do Brasil — Grupo C</div>
+  <p class="sect-sub">Horários de Brasília. Os palpites de cada jogo travam automaticamente no apito inicial.</p>
+  <div class="gamesgrid" id="homegames"></div>
+
+  <div class="sect-title">📖 Como funciona</div>
+  <div class="card how">
+    <ol>
+      <li>Encontre seu nome na aba <b>Participar</b> — sem senha, sem complicação.</li>
+      <li>Dê o palpite de placar para os jogos do Brasil antes do apito inicial.</li>
+      <li>A cada resultado oficial, o ranking é recalculado automaticamente.</li>
+    </ol>
+    <p><b class="lbl">Pontuação:</b></p>
+    <div class="ptsrow" id="ptsrow"></div>
+    <p style="margin-top:14px"><b class="lbl">Desempate no ranking geral:</b> 1º) maior pontuação · 2º) mais placares exatos · 3º) mais acertos de vencedor.</p>
+    <p><b class="lbl">Pódio de cada jogo:</b> menor diferença total em relação ao placar real; persistindo o empate, quem palpitou primeiro.</p>
+  </div>
+</div>
+
+<div id="view-bets" class="wrap hidden">
+  <div class="card">
+    <div class="sect-title" style="margin-top:0">📝 Inscrição &amp; Palpites</div>
+    <p class="sect-sub">Escolha seu nome e preencha os palpites. Você pode editar até o início de cada partida.</p>
+    <div class="field">
+      <label>Selecione seu nome <em>*</em></label>
+      <select id="whoami" onchange="renderBetForm()"></select>
+      <span class="hint">👤 Sem senha — é só escolher seu nome na lista.</span>
+    </div>
+    <div id="betforms"></div>
+    <div id="betactions"></div>
+  </div>
+  <div id="mybets"></div>
+</div>
+
+<div id="view-rank" class="wrap hidden">
+  <div class="card">
+    <div class="sect-title" style="margin-top:0">🏆 Classificação geral</div>
+    <p class="sect-sub">Atualiza automaticamente a cada resultado oficial lançado pela administração.</p>
+    <div class="podwrap" id="podwrap">
+      <div class="confete" id="confete"></div>
+      <div class="podium" id="podium"></div>
+    </div>
+    <p class="podnote" id="podnote"></p>
+    <div class="tblwrap" id="rankgeneral"></div>
+    <div class="prizebox" style="max-width:none;margin-top:20px;background:#FFF8EC"><span class="gift">🎁</span><div style="color:var(--ink)">O campeão leva o <b style="color:var(--orange)" id="prizetxt2"></b>!</div></div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <div class="sect-title" style="margin-top:0">🎯 Ranking por jogo</div>
+    <div class="field" style="max-width:420px"><label>Escolha o jogo</label><select id="rankgamesel" onchange="renderRankGame()"></select></div>
+    <div id="rankgamebox"></div>
+  </div>
+</div>
+
+<div id="view-admin" class="wrap hidden">
+  <div id="admingate" class="card gatecard">
+    <div class="sect-title" style="margin-top:0;justify-content:center">🔒 Área administrativa</div>
+    <div class="lock">🔐</div>
+    <p class="sect-sub">Acesso restrito aos administradores do bolão.</p>
+    <input type="password" id="adminpass" placeholder="Senha de administrador" onkeydown="if(event.key==='Enter')adminLogin()">
+    <br><button class="btn navy" onclick="adminLogin()">Entrar</button>
+  </div>
+  <div id="adminpanel" class="hidden">
+    <div class="tabs">
+      <button data-t="part" class="active" onclick="adminTab('part')">👥 Participantes</button>
+      <button data-t="games" onclick="adminTab('games')">⚽ Jogos &amp; Resultados</button>
+      <button data-t="allbets" onclick="adminTab('allbets')">📊 Apostas</button>
+      <button data-t="cfg" onclick="adminTab('cfg')">⚙️ Configurações</button>
+    </div>
+    <div id="atab-part" class="card">
+      <div class="sect-title" style="margin-top:0">👥 Participantes</div>
+      <div class="formrow">
+        <div class="field"><label>Nome do participante</label><input id="newpart" placeholder="Ex.: Maria"></div>
+        <button class="btn navy small" onclick="addPart()">+ Adicionar</button>
+      </div>
+      <div class="tblwrap" id="partlist"></div>
+    </div>
+    <div id="atab-games" class="card hidden">
+      <div class="sect-title" style="margin-top:0">⚽ Jogos &amp; Resultados</div>
+      <div class="formrow"><button class="btn gold small" onclick="importGames()">⬇️ Importar jogos do Brasil (fonte oficial)</button></div>
+      <div class="formrow" style="border:1px solid var(--line);border-radius:12px;padding:14px">
+        <div class="field"><label>Mandante</label><input id="g-home" value="Brasil"></div>
+        <div class="field"><label>Visitante</label><input id="g-away" placeholder="Adversário"></div>
+        <div class="field"><label>Data e hora (Brasília)</label><input id="g-dt" type="datetime-local"></div>
+        <div class="field"><label>Fase</label><input id="g-phase" placeholder="Fase de Grupos"></div>
+        <div class="field"><label>Local</label><input id="g-venue" placeholder="Estádio, cidade"></div>
+        <button class="btn navy small" onclick="addGame()">+ Cadastrar</button>
+      </div>
+      <div class="tblwrap" id="gameadminlist"></div>
+    </div>
+    <div id="atab-allbets" class="card hidden">
+      <div class="sect-title" style="margin-top:0">📊 Apostas de todos os participantes</div>
+      <div class="formrow"><button class="btn gold small" onclick="exportExcel()">📥 Exportar para Excel</button></div>
+      <div class="tblwrap" id="allbetsbox"></div>
+    </div>
+    <div id="atab-cfg" class="card hidden">
+      <div class="sect-title" style="margin-top:0">⚙️ Pontuação, prêmio e acesso</div>
+      <div class="formrow">
+        <div class="field"><label>Placar exato</label><input id="cfg-exato" type="number" min="0"></div>
+        <div class="field"><label>Acertou vencedor</label><input id="cfg-venc" type="number" min="0"></div>
+        <div class="field"><label>Acertou diferença</label><input id="cfg-dif" type="number" min="0"></div>
+      </div>
+      <div class="formrow">
+        <div class="field"><label>Texto da premiação</label><input id="cfg-prize" placeholder="Brinde Secreto para o campeão"></div>
+        <div class="field"><label>Nova senha do admin</label><input id="cfg-pass" type="password" placeholder="(vazio = manter)"></div>
+      </div>
+      <button class="btn primary small" onclick="saveCfg()">Salvar configurações</button>
+      <p class="hint" style="margin-top:12px">A pontuação é recalculada automaticamente para todos os jogos já encerrados.</p>
+    </div>
+  </div>
+</div>
+</main>
+
+<div id="modal" class="modal hidden"><div class="card" id="modalcard"></div></div>
+<div id="toast" class="toast"></div>
+<footer>Bolão da Copa do Mundo · <b>Olé Casas + Viana e Moura Construções</b> — feito para a galera ⚽<br>Identidade visual Olé VM · Tema Copa 2026</footer>
+
+<script>
+/* ================= BANCO (Supabase) ================= */
+const SB_URL='https://jfdlgjjbfrxnydgtotcu.supabase.co';
+const SB_KEY='sb_publishable_MQHjR13N3LSZEiOViuLwAw_cF_P4Vsa';
+const sb=window.supabase.createClient(SB_URL,SB_KEY);
+
+let S={cfg:{adminPass:'',prize:'',pts:{exato:10,vencedor:5,diferenca:3}},participants:[],games:[],bets:[]};
+let adminOk=false;
+
+async function loadState(){
+  const [c,p,g,b]=await Promise.all([
+    sb.from('ole_config').select('*').eq('id',1).single(),
+    sb.from('ole_participants').select('*').order('name'),
+    sb.from('ole_games').select('*').order('dt'),
+    sb.from('ole_bets').select('*')
+  ]);
+  const err=c.error||p.error||g.error||b.error;
+  if(err)throw err;
+  S.cfg={adminPass:c.data.admin_pass,prize:c.data.prize,
+         pts:{exato:c.data.pts_exato,vencedor:c.data.pts_vencedor,diferenca:c.data.pts_diferenca}};
+  S.participants=p.data.map(r=>({id:r.id,name:r.name}));
+  S.games=g.data.map(r=>({id:r.id,home:r.home,away:r.away,dt:r.dt,phase:r.phase,venue:r.venue||'',
+    result:(r.res_home===null||r.res_home===undefined)?null:{gb:r.res_home,ga:r.res_away}}));
+  S.bets=b.data.map(r=>({pid:r.participant_id,gid:r.game_id,gb:r.goals_home,ga:r.goals_away,ts:Date.parse(r.created_at)}));
+}
+async function reload(){
+  try{await loadState();return true;}
+  catch(e){console.error(e);toast('Erro ao carregar os dados 😕 Verifique a internet.');return false;}
+}
+function dbErr(error){if(error){console.error(error);toast('Erro ao salvar 😕 Tente novamente.');return true;}return false;}
+
+/* ================= DADOS AUXILIARES ================= */
+const OFFICIAL_GAMES=[
+ {home:'Brasil',away:'Marrocos',dt:'2026-06-13T19:00:00-03:00',phase:'Fase de Grupos · Grupo C',venue:'Nova York / Nova Jersey'},
+ {home:'Brasil',away:'Haiti',dt:'2026-06-19T21:30:00-03:00',phase:'Fase de Grupos · Grupo C',venue:'Filadélfia'},
+ {home:'Escócia',away:'Brasil',dt:'2026-06-24T19:00:00-03:00',phase:'Fase de Grupos · Grupo C',venue:'Miami'}
+];
+const TEAM={'Brasil':['🇧🇷','BR'],'Marrocos':['🇲🇦','MA'],'Haiti':['🇭🇹','HT'],'Escócia':['🏴󠁧󠁢󠁳󠁣󠁴󠁿','ESC'],'Argentina':['🇦🇷','ARG'],'França':['🇫🇷','FRA'],'Inglaterra':['🏴󠁧󠁢󠁥󠁮󠁧󠁿','ING'],'Alemanha':['🇩🇪','ALE'],'Espanha':['🇪🇸','ESP'],'Portugal':['🇵🇹','POR'],'México':['🇲🇽','MEX'],'EUA':['🇺🇸','USA'],'Uruguai':['🇺🇾','URU'],'Colômbia':['🇨🇴','COL']};
+const fl=t=>(TEAM[t]||['⚽'])[0];
+const ab=t=>(TEAM[t]||[null,t.slice(0,3).toUpperCase()])[1];
+
+/* ================= PONTUAÇÃO ================= */
+function points(bet,res,pts){
+  if(bet.gb===res.gb && bet.ga===res.ga) return {v:pts.exato,t:'exato'};
+  const dB=bet.gb-bet.ga, dR=res.gb-res.ga;
+  if(Math.sign(dB)===Math.sign(dR) && dB===dR) return {v:pts.diferenca,t:'diferenca'};
+  if(Math.sign(dB)===Math.sign(dR)) return {v:pts.vencedor,t:'vencedor'};
+  return {v:0,t:'erro'};
+}
+function ptChip(p){
+  const cls=p.t==='exato'?'pt10':p.t==='vencedor'?'pt5':p.t==='diferenca'?'pt3':'pt0';
+  const lbl=p.t==='exato'?'Placar exato':p.t==='vencedor'?'Acertou vencedor':p.t==='diferenca'?'Acertou diferença':'Errou';
+  return '<span class="ptchip '+cls+'" title="'+lbl+'">+'+p.v+' pts</span>';
+}
+function standings(){
+  const rows=S.participants.map(p=>{
+    let total=0,exatos=0,venc=0,n=0;
+    S.games.filter(g=>g.result).forEach(g=>{
+      const b=S.bets.find(x=>x.pid===p.id&&x.gid===g.id);
+      if(!b)return;
+      n++;
+      const pt=points(b,g.result,S.cfg.pts);
+      total+=pt.v;
+      if(pt.t==='exato')exatos++;
+      if(pt.t!=='erro')venc++;
+    });
+    return {p,total,exatos,venc,n};
+  });
+  rows.sort((a,b)=>b.total-a.total||b.exatos-a.exatos||b.venc-a.venc||a.p.name.localeCompare(b.p.name,'pt'));
+  return rows;
+}
+
+/* ================= NAVEGAÇÃO / UTIL ================= */
+const views=['home','bets','rank','admin'];
+async function go(v){
+  views.forEach(x=>{
+    document.getElementById('view-'+x).classList.toggle('hidden',x!==v);
+    document.getElementById('nav-'+x).classList.toggle('active',x===v);
+  });
+  await reload();
+  if(v==='home')renderHome();
+  if(v==='bets')renderBets();
+  if(v==='rank')renderRank();
+  if(v==='admin')renderAdminGate();
+  window.scrollTo({top:0});
+}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);}
+const WD=['dom','seg','ter','qua','qui','sex','sáb'];
+function fmtDT(iso){
+  const d=new Date(iso);
+  const wd=WD[d.getDay()].charAt(0).toUpperCase()+WD[d.getDay()].slice(1);
+  return wd+' '+String(d.getDate()).padStart(2,'0')+'/'+d.toLocaleDateString('pt-BR',{month:'short'}).replace('.','')+' · '+String(d.getHours()).padStart(2,'0')+'h'+String(d.getMinutes()).padStart(2,'0');
+}
+function gameStarted(g){return Date.now()>=new Date(g.dt).getTime();}
+function teamsLine(g){
+  return '<span class="ab">'+ab(g.home)+'</span> '+g.home+' <span class="x">×</span> '+g.away+' <span class="ab">'+ab(g.away)+'</span>';
+}
+
+/* ================= INÍCIO ================= */
+let cdTimer=null;
+function nextGame(){const now=Date.now();return S.games.filter(g=>!g.result&&new Date(g.dt).getTime()>now).sort((a,b)=>new Date(a.dt)-new Date(b.dt))[0];}
+function renderHome(){
+  document.getElementById('prizetxt').textContent=S.cfg.prize;
+  if(cdTimer){clearInterval(cdTimer);cdTimer=null;}
+  const g=nextGame(), blk=document.getElementById('cdblock');
+  if(!g){blk.innerHTML='<div class="cdlabel">⏱️ Nenhum jogo futuro cadastrado no momento.</div>';}
+  else{
+    blk.innerHTML='<div class="cdlabel">⏱️ Contagem regressiva para o próximo jogo</div>'+
+      '<div class="cdgame">'+fl(g.home)+' '+g.home+' × '+g.away+' '+fl(g.away)+' — '+fmtDT(g.dt)+'</div>'+
+      '<div class="count" id="cd"></div>';
+    const tick=()=>{
+      const el=document.getElementById('cd'); if(!el){clearInterval(cdTimer);return;}
+      const ms=new Date(g.dt).getTime()-Date.now();
+      if(ms<=0){el.innerHTML='<div style="width:auto;padding:10px 18px"><b style="font-size:1rem">🔴 Bola rolando!</b></div>';clearInterval(cdTimer);return;}
+      const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);
+      el.innerHTML='<div><b>'+String(d).padStart(2,'0')+'</b><small>dias</small></div><div><b>'+String(h).padStart(2,'0')+'</b><small>horas</small></div><div><b>'+String(m).padStart(2,'0')+'</b><small>min</small></div><div><b>'+String(s).padStart(2,'0')+'</b><small>seg</small></div>';
+    };
+    tick();cdTimer=setInterval(tick,1000);
+  }
+  const gs=S.games;
+  document.getElementById('homegames').innerHTML=gs.map((g2,i)=>{
+    let chip;
+    if(g2.result)chip='<span class="chip done">'+g2.result.gb+' × '+g2.result.ga+'</span>';
+    else if(gameStarted(g2))chip='<span class="chip closed">🔒 PALPITES ENCERRADOS</span>';
+    else chip='<span class="chip open">✅ PALPITES ABERTOS</span>';
+    return '<div class="gcard"><span class="tag">Jogo '+(i+1)+'</span>'+
+      '<div class="teams">'+teamsLine(g2)+'</div>'+
+      '<div class="meta">📍 '+(g2.venue||'—')+'<br>📅 '+fmtDT(g2.dt)+'</div>'+chip+'</div>';
+  }).join('')||'<p class="empty">Nenhum jogo cadastrado.</p>';
+  const p=S.cfg.pts;
+  document.getElementById('ptsrow').innerHTML=
+    '<div><b>+'+p.exato+'</b><span>placar exato</span></div>'+
+    '<div><b>+'+p.vencedor+'</b><span>acertou o vencedor</span></div>'+
+    '<div><b>+'+p.diferenca+'</b><span>acertou a diferença de gols</span></div>'+
+    '<div><b>0</b><span>errou tudo 😅</span></div>';
+}
+
+/* ================= PARTICIPAR ================= */
+function renderBets(){
+  const sel=document.getElementById('whoami');
+  let cur=sel.value;
+  if(!cur){try{cur=localStorage.getItem('ole_whoami')||'';}catch(e){}}
+  sel.innerHTML='<option value="">— escolha seu nome na lista —</option>'+
+    S.participants.map(p=>'<option value="'+p.id+'">'+p.name+'</option>').join('');
+  if(cur&&S.participants.find(p=>p.id===cur))sel.value=cur;
+  renderBetForm();
+}
+function renderBetForm(){
+  const pid=document.getElementById('whoami').value;
+  try{localStorage.setItem('ole_whoami',pid);}catch(e){}
+  const forms=document.getElementById('betforms'), actions=document.getElementById('betactions'), mybets=document.getElementById('mybets');
+  if(!pid){forms.innerHTML='<p class="empty">Escolha seu nome acima para liberar os palpites. ⚽</p>';actions.innerHTML='';mybets.innerHTML='';return;}
+  const gs=S.games.filter(g=>!g.result);
+  forms.innerHTML=gs.map((g,i)=>{
+    const b=S.bets.find(x=>x.pid===pid&&x.gid===g.id);
+    const locked=gameStarted(g);
+    return '<div class="betcard">'+
+      '<div class="bchead"><b>🌐 Jogo '+(i+1)+' · '+(g.venue||g.phase)+'</b><span class="dt">'+fmtDT(g.dt)+'</span></div>'+
+      '<div class="betgrid">'+
+        '<div class="team"><span class="fl">'+fl(g.home)+'</span><b>'+g.home+'</b></div>'+
+        '<input type="number" min="0" max="20" id="b-'+g.id+'-h" value="'+(b?b.gb:'')+'" '+(locked?'disabled':'')+'>'+
+        '<span class="x">×</span>'+
+        '<input type="number" min="0" max="20" id="b-'+g.id+'-a" value="'+(b?b.ga:'')+'" '+(locked?'disabled':'')+'>'+
+        '<div class="team"><span class="fl">'+fl(g.away)+'</span><b>'+g.away+'</b></div>'+
+      '</div>'+
+      (locked?'<p class="lockmsg">🔒 Palpites encerrados — jogo iniciado</p>'
+        :(b?'<p class="savedmsg">Palpite atual: <b>'+b.gb+' × '+b.ga+'</b> · registrado em '+new Date(b.ts).toLocaleString('pt-BR')+'</p>':''))+
+      '</div>';
+  }).join('')||'<p class="empty">Sem jogos futuros no momento.</p>';
+  actions.innerHTML=gs.some(g=>!gameStarted(g))
+    ?'<div style="margin-top:20px"><button class="btn primary" id="savebtn" onclick="saveBets()">✅ Salvar meus palpites</button>'+
+     '<p class="warn">⚠️ Você pode editar seus palpites até o apito inicial de cada jogo. Depois disso, travam automaticamente.</p></div>'
+    :'';
+  const done=S.games.filter(g=>g.result).slice().sort((a,b)=>new Date(b.dt)-new Date(a.dt));
+  if(!done.length){mybets.innerHTML='';}
+  else{
+    mybets.innerHTML='<div class="card" style="margin-top:20px"><div class="sect-title" style="margin-top:0">📜 Meu histórico</div>'+
+      done.map(g=>{
+        const b=S.bets.find(x=>x.pid===pid&&x.gid===g.id);
+        const pt=b?points(b,g.result,S.cfg.pts):null;
+        return '<div class="betcard"><div class="bchead"><b>'+fl(g.home)+' '+g.home+' '+g.result.gb+' × '+g.result.ga+' '+g.away+' '+fl(g.away)+'</b><span class="dt">'+fmtDT(g.dt)+'</span></div>'+
+        '<p class="savedmsg">'+(b?'Seu palpite: <b>'+b.gb+' × '+b.ga+'</b> &nbsp; '+ptChip(pt):'Você não palpitou neste jogo.')+'</p></div>';
+      }).join('')+'</div>';
+  }
+}
+async function saveBets(){
+  const pid=document.getElementById('whoami').value;
+  if(!pid)return toast('Escolha seu nome primeiro 😉');
+  const btn=document.getElementById('savebtn'); if(btn)btn.disabled=true;
+  const rows=[];let skipped=0;
+  S.games.filter(g=>!g.result&&!gameStarted(g)).forEach(g=>{
+    const hEl=document.getElementById('b-'+g.id+'-h'), aEl=document.getElementById('b-'+g.id+'-a');
+    if(!hEl||!aEl)return;
+    const gb=hEl.value, ga=aEl.value;
+    if(gb===''||ga===''){skipped++;return;}
+    const b=S.bets.find(x=>x.pid===pid&&x.gid===g.id);
+    if(!b||b.gb!==+gb||b.ga!==+ga){
+      rows.push({participant_id:pid,game_id:g.id,goals_home:+gb,goals_away:+ga,updated_at:new Date().toISOString()});
+    }
+  });
+  if(!rows.length){
+    if(btn)btn.disabled=false;
+    return toast(skipped?'Preencha os dois placares dos jogos que quer palpitar.':'Nenhuma alteração para salvar.');
+  }
+  const {error}=await sb.from('ole_bets').upsert(rows,{onConflict:'participant_id,game_id'});
+  if(btn)btn.disabled=false;
+  if(dbErr(error))return;
+  await reload();renderBetForm();
+  toast('Palpites salvos! 🍀 Boa sorte!');
+}
+
+/* ================= RANKING ================= */
+function renderRank(){
+  document.getElementById('prizetxt2').textContent=S.cfg.prize;
+  const rows=standings();
+  const hasResults=S.games.some(g=>g.result);
+  const colors=['#E85D24','#F5A623','#1A3A5C','#8B2020'];
+  document.getElementById('confete').innerHTML=Array.from({length:14},(_,i)=>
+    '<i style="left:'+(5+i*7)+'%;top:'+(8+(i*37)%55)+'%;background:'+colors[i%4]+';transform:rotate('+(i*47)%180+'deg)"></i>').join('');
+  const med=['🥇','🥈','🥉'], cls=['pod1','pod2','pod3'], order=[1,0,2];
+  document.getElementById('podium').innerHTML=order.map(i=>{
+    const r=hasResults?rows[i]:null;
+    return '<div class="pod '+cls[i]+'">'+
+      '<div class="name">'+(r?r.p.name+'<small>'+r.total+' pts · '+r.exatos+' exato(s)</small>':'<span class="awaiting">aguardando…</span>')+'</div>'+
+      '<div class="blk"><span class="medal">'+med[i]+'</span><span class="plc">'+(i+1)+'º</span></div></div>';
+  }).join('');
+  document.getElementById('podnote').innerHTML=hasResults
+    ?'Desempate: pontuação → placares exatos → acertos de vencedor. ⚽'
+    :'O ranking aparece após o primeiro resultado oficial — boa sorte a todas! 🍀';
+  document.getElementById('rankgeneral').innerHTML=hasResults
+    ?'<table><tr><th>#</th><th>Participante</th><th>Pontos</th><th>Exatos</th><th>Venc.</th><th>Palpites pontuados</th></tr>'+
+      rows.map((r,i)=>'<tr><td class="pos">'+(med[i]||(i+1)+'º')+'</td><td>'+r.p.name+'</td><td><b>'+r.total+'</b></td><td>'+r.exatos+'</td><td>'+r.venc+'</td><td>'+r.n+'</td></tr>').join('')+'</table>'
+    :'';
+  const sel=document.getElementById('rankgamesel');
+  const done=S.games.filter(g=>g.result);
+  sel.innerHTML=done.length
+    ?done.map(g=>'<option value="'+g.id+'">'+g.home+' '+g.result.gb+'×'+g.result.ga+' '+g.away+' — '+new Date(g.dt).toLocaleDateString('pt-BR')+'</option>').join('')
+    :'<option value="">— nenhum jogo encerrado ainda —</option>';
+  renderRankGame();
+}
+function renderRankGame(){
+  const box=document.getElementById('rankgamebox');
+  const gid=document.getElementById('rankgamesel').value;
+  const g=S.games.find(x=>x.id===gid);
+  if(!g||!g.result){box.innerHTML='<p class="empty">Assim que o resultado oficial de um jogo for lançado, o pódio dele aparece aqui. 🏟️</p>';return;}
+  const res=g.result;
+  const entries=S.bets.filter(b=>b.gid===gid).map(b=>{
+    const p=S.participants.find(x=>x.id===b.pid);if(!p)return null;
+    return {name:p.name,b,pt:points(b,res,S.cfg.pts),prox:Math.abs(b.gb-res.gb)+Math.abs(b.ga-res.ga)};
+  }).filter(Boolean);
+  entries.sort((a,b)=>a.prox-b.prox||a.b.ts-b.b.ts);
+  if(!entries.length){box.innerHTML='<p class="empty">Ninguém palpitou neste jogo.</p>';return;}
+  const exatos=entries.filter(e=>e.pt.t==='exato');
+  const med=['🥇','🥈','🥉'];
+  box.innerHTML=
+    '<p class="sect-sub">Resultado oficial: <b>'+g.home+' '+res.gb+' × '+res.ga+' '+g.away+'</b> · Proximidade = soma das diferenças em relação ao placar real; empate → quem palpitou primeiro.</p>'+
+    (exatos.length?'<p style="font-size:.9rem;margin-bottom:10px">🎯 Cravaram o placar: <b>'+exatos.map(e=>e.name).join(', ')+'</b></p>'
+                  :'<p style="font-size:.9rem;margin-bottom:10px">Ninguém cravou o placar exato neste jogo.</p>')+
+    '<div class="tblwrap"><table><tr><th>#</th><th>Participante</th><th>Palpite</th><th>Dif.</th><th>Pontos</th></tr>'+
+    entries.map((e,i)=>'<tr><td class="pos">'+(med[i]||(i+1)+'º')+'</td><td>'+e.name+'</td><td><b>'+e.b.gb+' × '+e.b.ga+'</b></td><td>'+e.prox+'</td><td>'+ptChip(e.pt)+'</td></tr>').join('')+'</table></div>';
+}
+
+/* ================= ADMIN ================= */
+function renderAdminGate(){
+  document.getElementById('admingate').classList.toggle('hidden',adminOk);
+  document.getElementById('adminpanel').classList.toggle('hidden',!adminOk);
+  if(adminOk)adminTab('part');
+}
+function adminLogin(){
+  if(document.getElementById('adminpass').value===S.cfg.adminPass){adminOk=true;renderAdminGate();toast('Acesso liberado 🔓');}
+  else toast('Senha incorreta ⛔');
+}
+function adminTab(t){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.t===t));
+  ['part','games','allbets','cfg'].forEach(x=>document.getElementById('atab-'+x).classList.toggle('hidden',x!==t));
+  if(t==='part')renderParts();
+  if(t==='games')renderGamesAdmin();
+  if(t==='allbets')renderAllBets();
+  if(t==='cfg')renderCfg();
+}
+function renderParts(){
+  document.getElementById('partlist').innerHTML='<table><tr><th>Nome</th><th>Palpites</th><th style="width:110px">Ações</th></tr>'+
+    S.participants.map(p=>'<tr><td><b>'+p.name+'</b></td><td>'+S.bets.filter(b=>b.pid===p.id).length+'</td>'+
+    '<td><button class="iconbtn" title="Editar" onclick="editPart(\''+p.id+'\')">✏️</button>'+
+    '<button class="iconbtn" title="Remover" onclick="delPart(\''+p.id+'\')">🗑️</button></td></tr>').join('')+'</table>';
+}
+async function addPart(){
+  const n=document.getElementById('newpart').value.trim();
+  if(!n)return toast('Digite um nome.');
+  if(S.participants.some(p=>p.name.toLowerCase()===n.toLowerCase()))return toast('Já existe participante com esse nome.');
+  const {error}=await sb.from('ole_participants').insert({name:n});
+  if(dbErr(error))return;
+  document.getElementById('newpart').value='';
+  await reload();renderParts();toast('Participante adicionada ✅');
+}
+async function editPart(id){
+  const p=S.participants.find(x=>x.id===id);
+  const n=prompt('Novo nome para '+p.name+':',p.name);
+  if(!n||!n.trim())return;
+  const {error}=await sb.from('ole_participants').update({name:n.trim()}).eq('id',id);
+  if(dbErr(error))return;
+  await reload();renderParts();toast('Nome atualizado ✅');
+}
+async function delPart(id){
+  const p=S.participants.find(x=>x.id===id);
+  if(!confirm('Remover '+p.name+'? Os palpites dela também serão removidos.'))return;
+  const {error}=await sb.from('ole_participants').delete().eq('id',id);
+  if(dbErr(error))return;
+  await reload();renderParts();toast('Participante removida.');
+}
+async function importGames(){
+  const missing=OFFICIAL_GAMES.filter(og=>!S.games.some(g=>g.home===og.home&&g.away===og.away));
+  if(!missing.length){toast('Jogos oficiais já estão cadastrados ✅');return;}
+  const {error}=await sb.from('ole_games').insert(missing);
+  if(dbErr(error))return;
+  await reload();renderGamesAdmin();toast(missing.length+' jogo(s) importado(s) da tabela oficial ✅');
+}
+async function addGame(){
+  const home=document.getElementById('g-home').value.trim(),away=document.getElementById('g-away').value.trim(),
+        dt=document.getElementById('g-dt').value,phase=document.getElementById('g-phase').value.trim()||'—',
+        venue=document.getElementById('g-venue').value.trim();
+  if(!home||!away||!dt)return toast('Preencha mandante, visitante e data/hora.');
+  const {error}=await sb.from('ole_games').insert({home,away,dt:dt+':00-03:00',phase,venue});
+  if(dbErr(error))return;
+  ['g-away','g-dt','g-phase','g-venue'].forEach(i=>document.getElementById(i).value='');
+  await reload();renderGamesAdmin();toast('Jogo cadastrado ✅');
+}
+function renderGamesAdmin(){
+  document.getElementById('gameadminlist').innerHTML='<table><tr><th>Jogo</th><th>Data</th><th>Fase</th><th>Resultado</th><th style="width:150px">Ações</th></tr>'+
+    S.games.map(g=>'<tr><td><b>'+fl(g.home)+' '+g.home+' × '+g.away+' '+fl(g.away)+'</b><br><small style="color:var(--muted)">'+(g.venue||'')+'</small></td>'+
+    '<td>'+fmtDT(g.dt)+'</td><td>'+g.phase+'</td>'+
+    '<td>'+(g.result?'<b>'+g.result.gb+' × '+g.result.ga+'</b>':'<span class="badge">aguardando</span>')+'</td>'+
+    '<td><button class="btn small navy" onclick="resultModal(\''+g.id+'\')">'+(g.result?'Editar':'Lançar')+' resultado</button> '+
+    '<button class="iconbtn" title="Excluir jogo" onclick="delGame(\''+g.id+'\')">🗑️</button></td></tr>').join('')+'</table>';
+}
+async function delGame(id){
+  const g=S.games.find(x=>x.id===id);
+  if(!confirm('Excluir '+g.home+' × '+g.away+'? Os palpites deste jogo serão removidos.'))return;
+  const {error}=await sb.from('ole_games').delete().eq('id',id);
+  if(dbErr(error))return;
+  await reload();renderGamesAdmin();toast('Jogo excluído.');
+}
+function resultModal(gid){
+  const g=S.games.find(x=>x.id===gid);
+  document.getElementById('modalcard').innerHTML='<div class="sect-title" style="margin-top:0">📣 Resultado oficial</div>'+
+    '<p style="text-align:center;font-weight:800;margin-bottom:14px">'+fl(g.home)+' '+g.home+' × '+g.away+' '+fl(g.away)+'</p>'+
+    '<div class="betgrid">'+
+      '<input type="number" min="0" max="20" id="r-h" value="'+(g.result?g.result.gb:'')+'">'+
+      '<span class="x">×</span>'+
+      '<input type="number" min="0" max="20" id="r-a" value="'+(g.result?g.result.ga:'')+'">'+
+    '</div>'+
+    '<div style="display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap">'+
+      '<button class="btn primary small" onclick="saveResult(\''+gid+'\')">Salvar e pontuar</button>'+
+      (g.result?'<button class="btn danger small" onclick="clearResult(\''+gid+'\')">Limpar resultado</button>':'')+
+      '<button class="btn outline small" onclick="closeModal()">Cancelar</button>'+
+    '</div>';
+  document.getElementById('modal').classList.remove('hidden');
+}
+function closeModal(){document.getElementById('modal').classList.add('hidden');}
+async function saveResult(gid){
+  const gb=document.getElementById('r-h').value,ga=document.getElementById('r-a').value;
+  if(gb===''||ga==='')return toast('Informe os dois placares.');
+  const {error}=await sb.from('ole_games').update({res_home:+gb,res_away:+ga}).eq('id',gid);
+  if(dbErr(error))return;
+  closeModal();await reload();renderGamesAdmin();
+  toast('Resultado lançado — pontos calculados automaticamente 🏁');
+}
+async function clearResult(gid){
+  const {error}=await sb.from('ole_games').update({res_home:null,res_away:null}).eq('id',gid);
+  if(dbErr(error))return;
+  closeModal();await reload();renderGamesAdmin();toast('Resultado removido.');
+}
+function renderAllBets(){
+  let html='';
+  S.games.forEach(g=>{
+    const bs=S.bets.filter(b=>b.gid===g.id).slice().sort((a,b)=>a.ts-b.ts);
+    html+='<div class="sect-title" style="font-size:1rem;margin:18px 0 8px">'+fl(g.home)+' '+g.home+' × '+g.away+' '+fl(g.away)+
+      ' <small style="color:var(--muted);font-weight:500">'+fmtDT(g.dt)+'</small> '+
+      (g.result?'<span class="badge green">'+g.result.gb+'×'+g.result.ga+'</span>':'<span class="badge">sem resultado</span>')+'</div>';
+    html+=bs.length?'<table><tr><th>Participante</th><th>Palpite</th><th>Registrado em</th><th>Pontos</th></tr>'+
+      bs.map(b=>{
+        const p=S.participants.find(x=>x.id===b.pid);
+        const pt=g.result?points(b,g.result,S.cfg.pts):null;
+        return '<tr><td>'+(p?p.name:'—')+'</td><td><b>'+b.gb+' × '+b.ga+'</b></td><td>'+new Date(b.ts).toLocaleString('pt-BR')+'</td><td>'+(pt?ptChip(pt):'—')+'</td></tr>';
+      }).join('')+'</table>'
+      :'<p class="empty" style="padding:8px">Sem palpites.</p>';
+  });
+  document.getElementById('allbetsbox').innerHTML=html||'<p class="empty">Nenhum jogo cadastrado.</p>';
+}
+function exportExcel(){
+  const sep=';';
+  let lines=['Jogo'+sep+'Data'+sep+'Fase'+sep+'Resultado'+sep+'Participante'+sep+'Palpite'+sep+'Pontos'+sep+'Tipo de acerto'];
+  S.games.forEach(g=>{
+    S.bets.filter(b=>b.gid===g.id).forEach(b=>{
+      const p=S.participants.find(x=>x.id===b.pid);
+      const pt=g.result?points(b,g.result,S.cfg.pts):null;
+      lines.push([g.home+' x '+g.away,new Date(g.dt).toLocaleString('pt-BR'),g.phase,
+        g.result?g.result.gb+' x '+g.result.ga:'',p?p.name:'',b.gb+' x '+b.ga,pt?pt.v:'',pt?pt.t:''].join(sep));
+    });
+  });
+  lines.push('');lines.push('RANKING GERAL');
+  lines.push(['Posição','Participante','Pontos','Exatos','Acertos de vencedor','Palpites pontuados'].join(sep));
+  standings().forEach((r,i)=>lines.push([(i+1),r.p.name,r.total,r.exatos,r.venc,r.n].join(sep)));
+  const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='bolao_copa2026_ole_vm.csv';a.click();
+  toast('Planilha exportada 📥');
+}
+function renderCfg(){
+  document.getElementById('cfg-exato').value=S.cfg.pts.exato;
+  document.getElementById('cfg-venc').value=S.cfg.pts.vencedor;
+  document.getElementById('cfg-dif').value=S.cfg.pts.diferenca;
+  document.getElementById('cfg-prize').value=S.cfg.prize;
+  document.getElementById('cfg-pass').value='';
+}
+async function saveCfg(){
+  const upd={
+    pts_exato:+document.getElementById('cfg-exato').value||0,
+    pts_vencedor:+document.getElementById('cfg-venc').value||0,
+    pts_diferenca:+document.getElementById('cfg-dif').value||0
+  };
+  const pz=document.getElementById('cfg-prize').value.trim();
+  if(pz)upd.prize=pz;
+  const np=document.getElementById('cfg-pass').value.trim();
+  if(np)upd.admin_pass=np;
+  const {error}=await sb.from('ole_config').update(upd).eq('id',1);
+  if(dbErr(error))return;
+  await reload();toast('Configurações salvas ✅');
+}
+
+/* ================= INIT ================= */
+(async function(){
+  await reload();
+  renderHome();
+  document.getElementById('loader').classList.add('hidden');
+})();
+</script>
+</body>
+</html>
